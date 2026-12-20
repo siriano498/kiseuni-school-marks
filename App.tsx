@@ -1,141 +1,544 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { School, Users, BookOpen, ClipboardCheck, Printer, LogOut, Plus, FileSpreadsheet, Search, Database, Save, Send, ShieldCheck, Menu, X, Upload } from 'lucide-react';
 
-type Role = 'admin' | 'teacher';
-type MarkStatus = 'draft' | 'submitted' | 'approved';
-interface Profile { id: string; full_name: string; email: string; role: Role; }
-interface SchoolClass { id: string; name: string; grade: number; level: string; }
-interface Subject { id: string; name: string; code: string; }
-interface Student { id: string; admission_number: string; full_name: string; class_id: string; gender: string; }
-interface TeacherAssignment { id: string; teacher_id: string; class_id: string; subject_id: string; }
-interface MarkRecord { id: string; student_id: string; class_id: string; subject_id: string; term: string; academic_year: string; exam_name: string; score: number; status: MarkStatus; }
+import React, { useState } from "react";
+import {
+  LayoutDashboard,
+  GraduationCap,
+  Users,
+  BookOpen,
+  ClipboardList,
+  Settings,
+  Search,
+  Bell,
+  Menu,
+  X,
+  Plus,
+  ChevronRight,
+  School,
+  Award,
+  UserPlus,
+  FileSpreadsheet,
+} from "lucide-react";
 
-const CLASSES: SchoolClass[] = [
-  { id: 'c1', name: 'Grade 1', grade: 1, level: 'Lower Primary' }, { id: 'c2', name: 'Grade 2', grade: 2, level: 'Lower Primary' }, { id: 'c3', name: 'Grade 3', grade: 3, level: 'Lower Primary' },
-  { id: 'c4', name: 'Grade 4', grade: 4, level: 'Upper Primary' }, { id: 'c5', name: 'Grade 5', grade: 5, level: 'Upper Primary' }, { id: 'c6', name: 'Grade 6', grade: 6, level: 'Upper Primary' },
-  { id: 'c7', name: 'Grade 7', grade: 7, level: 'JSS' }, { id: 'c8', name: 'Grade 8', grade: 8, level: 'JSS' }, { id: 'c9', name: 'Grade 9', grade: 9, level: 'JSS' },
-];
-const SUBJECTS: Subject[] = [
-  { id: 's_eng', name: 'English', code: 'ENG' }, { id: 's_math', name: 'Mathematics', code: 'MAT' }, { id: 's_kis', name: 'Kiswahili', code: 'KIS' },
-  { id: 's_env', name: 'Environmental Science', code: 'ENV' }, { id: 's_cre', name: 'CRE', code: 'CRE' }, { id: 's_sci_tech', name: 'Science and Technology', code: 'SCI' },
-  { id: 's_art', name: 'Creative Arts', code: 'ART' }, { id: 's_sst', name: 'Social Studies', code: 'SST' }, { id: 's_agri', name: 'Agriculture', code: 'AGR' },
-  { id: 's_int_sci', name: 'Integrated Science', code: 'ISC' }, { id: 's_pre_tech', name: 'Pre-Technical Studies', code: 'PTS' },
-];
-const CLASS_SUBJECTS: Record<string, string[]> = {
-  c1: ['s_eng', 's_math', 's_kis', 's_env', 's_cre'], c2: ['s_eng', 's_math', 's_kis', 's_env', 's_cre'], c3: ['s_eng', 's_math', 's_kis', 's_env', 's_cre'],
-  c4: ['s_math', 's_eng', 's_kis', 's_sci_tech', 's_art', 's_sst', 's_agri', 's_cre'], c5: ['s_math', 's_eng', 's_kis', 's_sci_tech', 's_art', 's_sst', 's_agri', 's_cre'], c6: ['s_math', 's_eng', 's_kis', 's_sci_tech', 's_art', 's_sst', 's_agri', 's_cre'],
-  c7: ['s_math', 's_kis', 's_eng', 's_int_sci', 's_agri', 's_art', 's_pre_tech', 's_cre'], c8: ['s_math', 's_kis', 's_eng', 's_int_sci', 's_agri', 's_art', 's_pre_tech', 's_cre'], c9: ['s_math', 's_kis', 's_eng', 's_int_sci', 's_agri', 's_art', 's_pre_tech', 's_cre'],
+const subjects: Record<string, string[]> = {
+  "Grade 1": ["English", "Mathematics", "Kiswahili", "Environmental Science", "CRE"],
+  "Grade 2": ["English", "Mathematics", "Kiswahili", "Environmental Science", "CRE"],
+  "Grade 3": ["English", "Mathematics", "Kiswahili", "Environmental Science", "CRE"],
+  "Grade 4": ["Mathematics", "English", "Kiswahili", "Science and Technology", "Creative Arts", "Social Studies", "Agriculture", "CRE"],
+  "Grade 5": ["Mathematics", "English", "Kiswahili", "Science and Technology", "Creative Arts", "Social Studies", "Agriculture", "CRE"],
+  "Grade 6": ["Mathematics", "English", "Kiswahili", "Science and Technology", "Creative Arts", "Social Studies", "Agriculture", "CRE"],
+  "Grade 7": ["Mathematics", "Kiswahili", "English", "Integrated Science", "Agriculture", "Creative Arts", "Pre-Technical Studies", "CRE"],
+  "Grade 8": ["Mathematics", "Kiswahili", "English", "Integrated Science", "Agriculture", "Creative Arts", "Pre-Technical Studies", "CRE"],
+  "Grade 9": ["Mathematics", "Kiswahili", "English", "Integrated Science", "Agriculture", "Creative Arts", "Pre-Technical Studies", "CRE"],
 };
-const USERS: Profile[] = [
-  { id: 'admin1', full_name: 'Dr. Grace Mwangi (Headteacher)', email: 'admin@kiseuni.ac.ke', role: 'admin' },
-  { id: 't1', full_name: 'Mr. Brian Otieno', email: 'b.otieno@kiseuni.ac.ke', role: 'teacher' },
-];
-const INIT_STUDENTS: Student[] = [
-  { id: 'st1', admission_number: 'KCS/2026/001', full_name: 'Amina Hassan', class_id: 'c7', gender: 'Female' },
-  { id: 'st2', admission_number: 'KCS/2026/002', full_name: 'Kelvin Kamau', class_id: 'c7', gender: 'Male' },
-  { id: 'st3', admission_number: 'KCS/2026/003', full_name: 'Mercy Chebet', class_id: 'c7', gender: 'Female' },
-];
-const INIT_ASSIGN: TeacherAssignment[] = [{ id: 'a1', teacher_id: 't1', class_id: 'c7', subject_id: 's_math' }, { id: 'a2', teacher_id: 't1', class_id: 'c7', subject_id: 's_int_sci' }];
-const INIT_MARKS: MarkRecord[] = [{ id: 'm1', student_id: 'st1', class_id: 'c7', subject_id: 's_math', term: 'Term 1', academic_year: '2026', exam_name: 'Mid-Term', score: 86, status: 'approved' }];
-const gradeOf = (n: number) => n >= 80 ? 'EE' : n >= 65 ? 'ME' : n >= 50 ? 'AE' : 'BE';
+
+type Section = "Primary School" | "Junior Secondary";
+
+type Tab =
+  | "Dashboard"
+  | "Students"
+  | "Teachers"
+  | "Subjects"
+  | "Marks"
+  | "Reports"
+  | "Settings";
+
 export default function App() {
-  const [sbUrl, setSbUrl] = useState(() => (import.meta as any).env?.VITE_SUPABASE_URL || localStorage.getItem('kcs_sb_url') || '');
-  const [sbKey, setSbKey] = useState(() => (import.meta as any).env?.VITE_SUPABASE_ANON_KEY || localStorage.getItem('kcs_sb_key') || '');
-  const [showSb, setShowSb] = useState(false);
-  const supabase: SupabaseClient | null = useMemo(() => { if (!sbUrl || !sbKey) return null; try { return createClient(sbUrl, sbKey); } catch { return null; } }, [sbUrl, sbKey]);
-  const [user, setUser] = useState<Profile | null>(null);
-  const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [err, setErr] = useState('');
-  const [tab, setTab] = useState('dashboard'); const [menu, setMenu] = useState(false);
-  const [teachers, setTeachers] = useState(USERS); const [students, setStudents] = useState(INIT_STUDENTS);
-  const [assigns, setAssigns] = useState(INIT_ASSIGN); const [marks, setMarks] = useState(INIT_MARKS);
-  const [classId, setClassId] = useState('c7'); const [subId, setSubId] = useState('s_math'); const [term, setTerm] = useState('Term 1');
-  const [q, setQ] = useState(''); const [drafts, setDrafts] = useState<Record<string, string>>({}); const [toast, setToast] = useState<string | null>(null);
-  const [ns, setNs] = useState({ full_name: '', admission_number: '', class_id: 'c7', gender: 'Female' });
-  const [nt, setNt] = useState({ full_name: '', email: '' }); const [na, setNa] = useState({ teacher_id: 't1', class_id: 'c7', subject_id: 's_eng' });
-  const [repId, setRepId] = useState('st1');
-  useEffect(() => { document.title = 'KISEUNI COMPREHENSIVE SCHOOL - Marks Management System'; }, []);
-  const notify = (m: string) => { setToast(m); setTimeout(() => setToast(null), 2500); };
+  const [activeTab, setActiveTab] = useState<Tab>("Dashboard");
+  const [section, setSection] = useState<Section>("Primary School");
+  const [grade, setGrade] = useState("Grade 1");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [search, setSearch] = useState("");
 
-  const login = async (e: React.FormEvent) => {
-    e.preventDefault(); setErr('');
-    if (supabase && email && password) {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) { setErr(error.message); return; }
-      if (data.user) { const { data: p } = await supabase.from('profiles').select('*').eq('id', data.user.id).single(); if (p) { setUser(p as Profile); setTab(p.role === 'admin' ? 'dashboard' : 'enter'); return; } }
-    }
-    const f = teachers.find((t) => t.email.toLowerCase() === email.trim().toLowerCase());
-    if (f) { setUser(f); setTab(f.role === 'admin' ? 'dashboard' : 'enter'); } else setErr('Use Demo Admin/Teacher or connect Supabase.');
-  };
+  const [students, setStudents] = useState([
+    { id: "KCS001", name: "Sample Student One", grade: "Grade 1", section: "Primary School" },
+    { id: "KCS002", name: "Sample Student Two", grade: "Grade 4", section: "Primary School" },
+    { id: "KCS003", name: "Sample Student Three", grade: "Grade 7", section: "Junior Secondary" },
+  ]);
 
-  const saveMarks = (status: MarkStatus) => {
-    const next = [...marks]; let count = 0;
-    for (const s of students.filter((x) => x.class_id === classId)) {
-      const raw = drafts[s.id]; if (raw === undefined || raw === '') continue;
-      const num = Number(raw); if (Number.isNaN(num) || num < 0 || num > 100) { notify(`Invalid score for ${s.full_name}`); return; }
-      const i = next.findIndex((m) => m.student_id === s.id && m.subject_id === subId && m.term === term && m.exam_name === 'Mid-Term');
-      if (i >= 0) { if (next[i].status !== 'approved' || user?.role === 'admin') next[i] = { ...next[i], score: num, status }; }
-      else next.push({ id: `m_${Date.now()}_${s.id}`, student_id: s.id, class_id: classId, subject_id: subId, term, academic_year: '2026', exam_name: 'Mid-Term', score: num, status });
-      count++;
-    }
-    setMarks(next); notify(status === 'submitted' ? `Submitted ${count}` : `Saved ${count} drafts`);
-  };
+  const [showAddStudent, setShowAddStudent] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newAdmission, setNewAdmission] = useState("");
 
-  const exportCSV = () => {
-    const rows = [['Adm', 'Name', 'Class', 'Subject', 'Score', 'Grade', 'Status']];
-    marks.forEach((m) => rows.push([students.find((s) => s.id === m.student_id)?.admission_number || '', students.find((s) => s.id === m.student_id)?.full_name || '', CLASSES.find((c) => c.id === m.class_id)?.name || '', SUBJECTS.find((s) => s.id === m.subject_id)?.name || '', String(m.score), gradeOf(m.score), m.status]));
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map((r) => r.map((v) => `"${v}"`).join(',')).join('\n')], { type: 'text/csv' })); a.download = 'KISEUNI_COMPREHENSIVE_SCHOOL_Marks_2026.csv'; a.click();
-  };
+  const grades =
+    section === "Primary School"
+      ? ["Grade 1", "Grade 2", "Grade 3", "Grade 4", "Grade 5", "Grade 6"]
+      : ["Grade 7", "Grade 8", "Grade 9"];
 
-  if (!user) return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-900 to-sky-700 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-        <div className="bg-blue-900 p-6 text-white text-center"><School className="w-9 h-9 mx-auto mb-2" /><h1 className="font-bold text-lg">KISEUNI COMPREHENSIVE SCHOOL</h1><p className="text-xs text-blue-200">Primary & JSS Marks Portal</p></div>
-        <form onSubmit={login} className="p-6 space-y-3">
-          {err && <div className="p-2 bg-rose-50 text-rose-700 text-xs rounded">{err}</div>}
-          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@kiseuni.ac.ke" className="w-full p-2.5 border rounded-lg text-sm" />
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" className="w-full p-2.5 border rounded-lg text-sm" />
-          <button className="w-full py-2.5 bg-blue-700 text-white rounded-lg font-semibold text-sm">Sign In</button>
-          <div className="grid grid-cols-2 gap-2 pt-1">
-            <button type="button" onClick={() => { setUser(teachers[0]); setTab('dashboard'); }} className="py-2 bg-blue-50 text-blue-900 rounded-lg text-xs font-semibold">Demo Admin</button>
-            <button type="button" onClick={() => { setUser(teachers[1]); setTab('enter'); }} className="py-2 bg-sky-50 text-sky-900 rounded-lg text-xs font-semibold">Demo Teacher</button>
-          </div>
-        </form>
-      </div>
-    </div>
+  const filteredStudents = students.filter(
+    (s) =>
+      s.section === section &&
+      s.grade === grade &&
+      `${s.name} ${s.id}`.toLowerCase().includes(search.toLowerCase())
   );
-    const isAdmin = user.role === 'admin';
-  const visClasses = isAdmin ? CLASSES : CLASSES.filter((c) => assigns.some((a) => a.teacher_id === user.id && a.class_id === c.id));
-  const pending = marks.filter((m) => m.status === 'submitted').length;
-  const mean = marks.length ? (marks.reduce((a, b) => a + b.score, 0) / marks.length).toFixed(1) : '0.0';
-  const repStudent = students.find((s) => s.id === repId) || students[0];
-  const repRows = (CLASS_SUBJECTS[repStudent?.class_id || ''] || []).map((id) => ({ id, name: SUBJECTS.find((s) => s.id === id)?.name || id, score: marks.find((m) => m.student_id === repStudent?.id && m.subject_id === id && m.term === term)?.score ?? null }));
-  const repTotal = repRows.reduce((a, b) => a + (b.score ?? 0), 0);
-  const repCount = repRows.filter((r) => r.score !== null).length;
+
+  const navigation: { name: Tab; icon: any }[] = [
+    { name: "Dashboard", icon: LayoutDashboard },
+    { name: "Students", icon: GraduationCap },
+    { name: "Teachers", icon: Users },
+    { name: "Subjects", icon: BookOpen },
+    { name: "Marks", icon: ClipboardList },
+    { name: "Reports", icon: FileSpreadsheet },
+    { name: "Settings", icon: Settings },
+  ];
+
+  function addStudent() {
+    if (!newName.trim() || !newAdmission.trim()) return;
+
+    setStudents([
+      ...students,
+      {
+        id: newAdmission,
+        name: newName,
+        grade,
+        section,
+      },
+    ]);
+
+    setNewName("");
+    setNewAdmission("");
+    setShowAddStudent(false);
+  }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
-      {toast && <div className="fixed bottom-4 right-4 z-50 bg-blue-900 text-white px-4 py-2 rounded-xl text-sm no-print">{toast}</div>}
-      <div className="md:hidden bg-blue-900 text-white p-4 flex justify-between no-print"><span className="font-bold text-sm">KISEUNI COMPREHENSIVE SCHOOL</span><button onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button></div>
-      <aside className={`${menu ? 'block' : 'hidden'} md:flex md:flex-col w-64 bg-blue-900 text-white shrink-0 no-print`}>
-        <div className="p-5 font-bold text-sm border-b border-blue-800">KISEUNI COMPREHENSIVE</div>
-        <nav className="p-3 space-y-1 flex-1">
-          {(isAdmin ? [['dashboard', 'Dashboard', School], ['students', 'Students', Users], ['teachers', 'Teachers', BookOpen], ['approvals', `Approve (${pending})`, ClipboardCheck], ['reports', 'Reports', Printer]] : [['enter', 'Enter Marks', ClipboardCheck], ['reports', 'Reports', FileSpreadsheet]]).map(([id, label, Icon]: any) => (
-            <button key={id} onClick={() => { setTab(id); setMenu(false); }} className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm ${tab === id ? 'bg-blue-700' : 'hover:bg-blue-800'}`}><Icon className="w-4 h-4" />{label}</button>
-          ))}
-          {isAdmin && <button onClick={() => setShowSb(true)} className="w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm text-blue-200 hover:bg-blue-800 mt-3"><Database className="w-4 h-4" />Supabase</button>}
-        </nav>
-        <div className="p-4 border-t border-blue-800 text-xs"><div className="truncate">{user.full_name}</div><button onClick={() => setUser(null)} className="mt-2 w-full py-2 bg-blue-800 rounded-lg flex items-center justify-center gap-1"><LogOut className="w-4 h-4" />Sign Out</button></div>
+    <div className="min-h-screen bg-slate-50 text-slate-800">
+
+      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-[#102c25] text-white transition-transform lg:translate-x-0 ${
+        sidebarOpen ? "translate-x-0" : "-translate-x-full"
+      }`}>
+        <div className="flex h-20 items-center gap-3 border-b border-white/10 px-5">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-400 text-[#102c25]">
+            <School size={25} />
+          </div>
+          <div>
+            <h1 className="font-bold">KISEUNI</h1>
+            <p className="text-xs text-emerald-200">COMPREHENSIVE SCHOOL</p>
+          </div>
+          <button className="ml-auto lg:hidden" onClick={() => setSidebarOpen(false)}>
+            <X />
+          </button>
+        </div>
+
+        <div className="px-4 py-6">
+          <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-widest text-emerald-300">
+            Main Menu
+          </p>
+
+          <nav className="space-y-2">
+            {navigation.map(({ name, icon: Icon }) => (
+              <button
+                key={name}
+                onClick={() => {
+                  setActiveTab(name);
+                  setSidebarOpen(false);
+                }}
+                className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm transition ${
+                  activeTab === name
+                    ? "bg-amber-400 font-semibold text-[#102c25]"
+                    : "text-slate-200 hover:bg-white/10"
+                }`}
+              >
+                <Icon size={19} />
+                {name}
+                {activeTab === name && <ChevronRight className="ml-auto" size={16} />}
+              </button>
+            ))}
+          </nav>
+        </div>
+
+        <div className="absolute bottom-5 left-4 right-4 rounded-xl bg-white/10 p-4">
+          <p className="text-sm font-semibold">School Administrator</p>
+          <p className="mt-1 text-xs text-emerald-200">Kiseuni School Portal</p>
+        </div>
       </aside>
-      <main className="flex-1 p-4 md:p-6 overflow-x-hidden space-y-4">
-        {tab === 'dashboard' && isAdmin && <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[['Students', students.length], ['Teachers', teachers.filter((t) => t.role === 'teacher').length], ['Pending', pending], ['Mean', `${mean}%`]].map(([k, v]) => <div key={k as string} className="bg-white p-4 rounded-xl border"><div className="text-xs text-slate-500">{k}</div><div className="text-2xl font-bold text-blue-900">{v}</div></div>)}</div>}
-        {tab === 'students' && isAdmin && <div className="space-y-4"><div className="grid md:grid-cols-2 gap-3"><form onSubmit={(e) => { e.preventDefault(); if (!ns.full_name || !ns.admission_number) return; setStudents((p) => [{ id: `st_${Date.now()}`, ...ns }, ...p]); setNs({ full_name: '', admission_number: '', class_id: ns.class_id, gender: 'Female' }); notify('Added'); }} className="bg-white p-4 rounded-xl border space-y-2"><div className="font-bold flex items-center gap-1"><Plus className="w-4 h-4" />Student</div><input required placeholder="Name" value={ns.full_name} onChange={(e) => setNs({ ...ns, full_name: e.target.value })} className="w-full p-2 border rounded text-sm" /><input required placeholder="Adm No" value={ns.admission_number} onChange={(e) => setNs({ ...ns, admission_number: e.target.value })} className="w-full p-2 border rounded text-sm" /><select value={ns.class_id} onChange={(e) => setNs({ ...ns, class_id: e.target.value })} className="w-full p-2 border rounded text-sm">{CLASSES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select><button className="w-full py-2 bg-blue-700 text-white rounded text-sm font-semibold">Add</button></form><div className="bg-white p-4 rounded-xl border space-y-2"><div className="font-bold flex items-center gap-1"><Upload className="w-4 h-4" />CSV</div><input type="file" accept=".csv" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const add = String(r.result || '').split(/\r?\n/).slice(1).map((l, i) => { const [a, n, g] = l.split(',').map((x) => x?.trim()); return a && n ? { id: `c_${Date.now()}_${i}`, admission_number: a, full_name: n, class_id: classId, gender: g || 'Female' } : null; }).filter(Boolean) as Student[]; setStudents((p) => [...add, ...p]); notify(`Imported ${add.length}`); }; r.readAsText(f); }} className="text-sm" /></div></div><div className="bg-white rounded-xl border overflow-x-auto"><table className="w-full text-sm"><tbody>{students.map((s) => <tr key={s.id} className="border-t"><td className="p-2.5">{s.admission_number}</td><td className="p-2.5">{s.full_name}</td><td className="p-2.5">{CLASSES.find((c) => c.id === s.class_id)?.name}</td></tr>)}</tbody></table></div></div>}
-        {tab === 'teachers' && isAdmin && <div className="grid md:grid-cols-2 gap-3"><form onSubmit={(e) => { e.preventDefault(); setTeachers((p) => [...p, { id: `t_${Date.now()}`, ...nt, role: 'teacher' }]); setNt({ full_name: '', email: '' }); notify('Added'); }} className="bg-white p-4 rounded-xl border space-y-2"><div className="font-bold">Teacher</div><input required placeholder="Name" value={nt.full_name} onChange={(e) => setNt({ ...nt, full_name: e.target.value })} className="w-full p-2 border rounded text-sm" /><input required type="email" placeholder="Email" value={nt.email} onChange={(e) => setNt({ ...nt, email: e.target.value })} className="w-full p-2 border rounded text-sm" /><button className="w-full py-2 bg-blue-700 text-white rounded text-sm font-semibold">Add</button></form><form onSubmit={(e) => { e.preventDefault(); setAssigns((p) => [...p, { id: `a_${Date.now()}`, ...na }]); notify('Assigned'); }} className="bg-white p-4 rounded-xl border space-y-2"><div className="font-bold">Assign</div><select value={na.teacher_id} onChange={(e) => setNa({ ...na, teacher_id: e.target.value })} className="w-full p-2 border rounded text-sm">{teachers.filter((t) => t.role === 'teacher').map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}</select><select value={na.class_id} onChange={(e) => setNa({ ...na, class_id: e.target.value })} className="w-full p-2 border rounded text-sm">{CLASSES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select><select value={na.subject_id} onChange={(e) => setNa({ ...na, subject_id: e.target.value })} className="w-full p-2 border rounded text-sm">{SUBJECTS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select><button className="w-full py-2 bg-emerald-700 text-white rounded text-sm font-semibold">Assign</button></form></div>}
-        {tab === 'approvals' && isAdmin && <div className="bg-white rounded-xl border overflow-x-auto"><table className="w-full text-sm"><tbody>{marks.map((m) => <tr key={m.id} className="border-t"><td className="p-2.5">{students.find((s) => s.id === m.student_id)?.full_name}</td><td className="p-2.5">{SUBJECTS.find((s) => s.id === m.subject_id)?.name}</td><td className="p-2.5 font-bold">{m.score}%</td><td className="p-2.5 capitalize">{m.status}</td><td className="p-2.5">{m.status !== 'approved' && <button onClick={() => setMarks((p) => p.map((x) => x.id === m.id ? { ...x, status: 'approved' } : x))} className="px-2 py-1 bg-blue-700 text-white rounded text-xs">Approve</button>}</td></tr>)}</tbody></table></div>}
-        {tab === 'enter' && !isAdmin && <div className="space-y-3"><div className="bg-white p-3 rounded-xl border grid grid-cols-2 md:grid-cols-4 gap-2"><select value={classId} onChange={(e) => setClassId(e.target.value)} className="p-2 border rounded text-sm">{visClasses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select><select value={subId} onChange={(e) => setSubId(e.target.value)} className="p-2 border rounded text-sm">{SUBJECTS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select><select value={term} onChange={(e) => setTerm(e.target.value)} className="p-2 border rounded text-sm"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select><div className="relative"><Search className="w-4 h-4 absolute left-2 top-2.5 text-slate-400" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="w-full pl-7 p-2 border rounded text-sm" /></div></div><div className="bg-white rounded-xl border overflow-x-auto"><table className="w-full text-sm"><tbody>{students.filter((s) => s.class_id === classId && s.full_name.toLowerCase().includes(q.toLowerCase())).map((s) => { const ex = marks.find((m) => m.student_id === s.id && m.subject_id === subId && m.term === term); const v = drafts[s.id] ?? (ex ? String(ex.score) : ''); return <tr key={s.id} className="border-t"><td className="p-2.5">{s.full_name}</td><td className="p-2.5"><input type="number" min={0} max={100} disabled={ex?.status === 'approved'} value={v} onChange={(e) => setDrafts({ ...drafts, [s.id]: e.target.value })} className="w-20 p-1 border rounded text-center" /></td><td className="p-2.5">{v !== '' ? gradeOf(Number(v)) : '-'}</td></tr>; })}</tbody></table></div><div className="flex gap-2"><button onClick={() => saveMarks('draft')} className="px-4 py-2 bg-slate-700 text-white rounded-lg text-sm flex items-center gap-1"><Save className="w-4 h-4" />Draft</button><button onClick={() => saveMarks('submitted')} className="px-4 py-2 bg-blue-700 text-white rounded-lg text-sm flex items-center gap-1"><Send className="w-4 h-4" />Submit</button></div></div>}
-        {tab === 'reports' && <div className="space-y-3"><div className="flex flex-wrap gap-2 no-print"><select value={repId} onChange={(e) => setRepId(e.target.value)} className="p-2 border rounded bg-white text-sm">{students.map((s) => <option key={s.id} value={s.id}>{s.full_name}</option>)}</select><button onClick={() => window.print()} className="px-4 py-2 bg-blue-700 text-white rounded text-sm flex items-center gap-1"><Printer className="w-4 h-4" />Print A4</button><button onClick={exportCSV} className="px-4 py-2 bg-emerald-700 text-white rounded text-sm flex items-center gap-1"><FileSpreadsheet className="w-4 h-4" />CSV</button></div><div className="bg-white border rounded-xl p-6 max-w-3xl mx-auto"><h2 className="text-center font-bold text-lg text-blue-900 border-b-2 border-blue-900 pb-2 mb-3">KISEUNI COMPREHENSIVE SCHOOL</h2><div className="text-xs mb-3">{repStudent?.full_name} • {repStudent?.admission_number} • {term} 2026</div><table className="w-full text-sm border mb-3"><tbody>{repRows.map((r) => <tr key={r.id} className="border-t"><td className="p-2">{r.name}</td><td className="p-2 text-center">{r.score ?? '-'}</td><td className="p-2 text-center">{r.score !== null ? gradeOf(r.score) : '-'}</td></tr>)}</tbody></table><div className="flex justify-between text-sm font-bold"><span>Total: {repTotal}</span><span>Mean: {repCount ? (repTotal / repCount).toFixed(1) : '0.0'}%</span></div></div></div>}
+
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      <main className="lg:ml-64">
+        <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b bg-white px-4 md:px-8">
+          <div className="flex items-center gap-3">
+            <button className="lg:hidden" onClick={() => setSidebarOpen(true)}>
+              <Menu />
+            </button>
+            <div>
+              <h2 className="text-lg font-bold">{activeTab}</h2>
+              <p className="text-xs text-slate-500">Kiseuni Comprehensive School</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <button className="relative rounded-full bg-slate-100 p-2.5">
+              <Bell size={19} />
+            </button>
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#102c25] font-bold text-white">
+              A
+            </div>
+          </div>
+        </header>
+
+        <div className="p-4 md:p-8">
+
+          {/* WELCOME SECTION */}
+          <div className="mb-7 rounded-2xl bg-[#153d32] p-6 text-white md:p-8">
+            <p className="text-sm text-emerald-200">
+              WELCOME TO YOUR SCHOOL PORTAL
+            </p>
+            <h1 className="mt-2 text-2xl font-bold md:text-3xl">
+              Kiseuni Comprehensive School
+            </h1>
+            <p className="mt-2 max-w-xl text-sm text-emerald-100">
+              Manage students, teachers, academic performance and school
+              records from one central platform.
+            </p>
+
+            <div className="mt-5 flex flex-wrap gap-3">
+              <button
+                onClick={() => setActiveTab("Students")}
+                className="rounded-lg bg-amber-400 px-5 py-2.5 text-sm font-bold text-[#102c25]"
+              >
+                Manage Students
+              </button>
+
+              <button
+                onClick={() => setActiveTab("Reports")}
+                className="rounded-lg border border-white/30 px-5 py-2.5 text-sm"
+              >
+                View Reports
+              </button>
+            </div>
+          </div>
+
+          {/* DASHBOARD */}
+          {activeTab === "Dashboard" && (
+            <>
+              <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {[
+                  { label: "Total Students", value: students.length, icon: GraduationCap },
+                  { label: "Teachers", value: "0", icon: Users },
+                  { label: "Classes", value: "9", icon: School },
+                  { label: "Subjects", value: "11", icon: BookOpen },
+                ].map(({ label, value, icon: Icon }) => (
+                  <div
+                    key={label}
+                    className="rounded-xl border bg-white p-5 shadow-sm"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-slate-500">{label}</p>
+                        <h3 className="mt-2 text-3xl font-bold">{value}</h3>
+                      </div>
+                      <div className="rounded-xl bg-emerald-50 p-3 text-emerald-700">
+                        <Icon size={24} />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <h2 className="mb-4 text-lg font-bold">School Sections</h2>
+
+              <div className="grid gap-5 md:grid-cols-2">
+                <button
+                  onClick={() => {
+                    setSection("Primary School");
+                    setGrade("Grade 1");
+                    setActiveTab("Students");
+                  }}
+                  className="rounded-2xl border bg-white p-6 text-left shadow-sm transition hover:shadow-md"
+                >
+                  <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                    <GraduationCap size={30} />
+                  </div>
+                  <h3 className="text-xl font-bold">Primary School</h3>
+                  <p className="mt-2 text-sm text-slate-500">
+                    Manage learners from Grade 1 to Grade 6.
+                  </p>
+                  <p className="mt-5 font-semibold text-emerald-700">
+                    Open Primary Section →
+                  </p>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setSection("Junior Secondary");
+                    setGrade("Grade 7");
+                    setActiveTab("Students");
+                  }}
+                  className="rounded-2xl border bg-white p-6 text-left shadow-sm transition hover:shadow-md"
+                >
+                  <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
+                    <Award size={30} />
+                  </div>
+                  <h3 className="text-xl font-bold">Junior Secondary</h3>
+                  <p className="mt-2 text-sm text-slate-500">
+                    Manage learners from Grade 7 to Grade 9.
+                  </p>
+                  <p className="mt-5 font-semibold text-emerald-700">
+                    Open JSS Section →
+                  </p>
+                </button>
+              </div>
+            </>
+          )}
+
+          {/* SECTION AND GRADE SELECTOR */}
+          {["Students", "Subjects", "Marks", "Reports"].includes(activeTab) && (
+            <div className="mb-6 rounded-xl border bg-white p-5">
+              <h3 className="mb-4 font-bold">Select School Section</h3>
+
+              <div className="flex flex-wrap gap-3">
+                {(["Primary School", "Junior Secondary"] as Section[]).map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => {
+                      setSection(s);
+                      setGrade(
+                        s === "Primary School" ? "Grade 1" : "Grade 7"
+                      );
+                    }}
+                    className={`rounded-lg px-5 py-3 text-sm font-semibold ${
+                      section === s
+                        ? "bg-[#153d32] text-white"
+                        : "bg-slate-100 text-slate-700"
+                    }`}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-5">
+                <label className="mb-2 block text-sm font-semibold">
+                  Select Grade
+                </label>
+
+                <select
+                  value={grade}
+                  onChange={(e) => setGrade(e.target.value)}
+                  className="w-full max-w-xs rounded-lg border bg-white p-3 outline-none"
+                >
+                  {grades.map((g) => (
+                    <option key={g}>{g}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+
+          {/* STUDENT MANAGEMENT */}
+          {activeTab === "Students" && (
+            <div className="rounded-xl border bg-white p-5">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold">Student Management</h2>
+                  <p className="text-sm text-slate-500">
+                    {grade} student records
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => setShowAddStudent(true)}
+                  className="flex items-center gap-2 rounded-lg bg-[#153d32] px-4 py-3 text-sm font-semibold text-white"
+                >
+                  <Plus size={17} />
+                  Register Student
+                </button>
+              </div>
+
+              <div className="mb-5 flex items-center gap-2 rounded-lg border px-3">
+                <Search size={18} className="text-slate-400" />
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search student name or admission number..."
+                  className="w-full py-3 outline-none"
+                />
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-50 text-slate-500">
+                    <tr>
+                      <th className="p-3">Admission No.</th>
+                      <th className="p-3">Student Name</th>
+                      <th className="p-3">Grade</th>
+                      <th className="p-3">Section</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {filteredStudents.map((student) => (
+                      <tr key={student.id} className="border-b">
+                        <td className="p-3 font-semibold">{student.id}</td>
+                        <td className="p-3">{student.name}</td>
+                        <td className="p-3">{student.grade}</td>
+                        <td className="p-3">{student.section}</td>
+                      </tr>
+                    ))}
+
+                    {filteredStudents.length === 0 && (
+                      <tr>
+                        <td
+                          colSpan={4}
+                          className="p-8 text-center text-slate-400"
+                        >
+                          No students found in this grade.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* SUBJECT MANAGEMENT */}
+          {activeTab === "Subjects" && (
+            <div className="rounded-xl border bg-white p-5">
+              <h2 className="text-lg font-bold">Subject Management</h2>
+              <p className="mb-5 text-sm text-slate-500">
+                {grade} subjects
+              </p>
+
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {subjects[grade]?.map((subject, i) => (
+                  <div
+                    key={subject}
+                    className="flex items-center gap-3 rounded-xl border p-4"
+                  >
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 font-bold text-emerald-700">
+                      {i + 1}
+                    </div>
+                    <span className="font-medium">{subject}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* MARKS MANAGEMENT */}
+          {activeTab === "Marks" && (
+            <div className="rounded-xl border bg-white p-6">
+              <ClipboardList size={35} className="mb-3 text-emerald-700" />
+              <h2 className="text-xl font-bold">
+                Academic Marks Management
+              </h2>
+              <p className="mt-2 text-sm text-slate-500">
+                Manage learner assessment results for {grade}.
+              </p>
+
+              <div className="mt-5 rounded-lg bg-amber-50 p-4 text-sm text-amber-900">
+                Marks entry and assessment calculations will be connected to
+                the school's database.
+              </div>
+            </div>
+          )}
+
+          {/* TEACHER MANAGEMENT */}
+          {activeTab === "Teachers" && (
+            <div className="rounded-xl border bg-white p-6">
+              <UserPlus size={35} className="mb-3 text-emerald-700" />
+              <h2 className="text-xl font-bold">Teacher Management</h2>
+              <p className="mt-2 text-sm text-slate-500">
+                Register teachers and assign them to classes and subjects.
+              </p>
+
+              <button className="mt-5 rounded-lg bg-[#153d32] px-5 py-3 text-sm font-semibold text-white">
+                <Plus size={16} className="mr-2 inline" />
+                Register Teacher
+              </button>
+            </div>
+          )}
+
+          {/* SCHOOL REPORTS */}
+          {activeTab === "Reports" && (
+            <div className="rounded-xl border bg-white p-6">
+              <FileSpreadsheet size={35} className="mb-3 text-emerald-700" />
+              <h2 className="text-xl font-bold">School Reports</h2>
+              <p className="mt-2 text-sm text-slate-500">
+                Academic reports, class performance and student records.
+              </p>
+
+              <p className="mt-5 text-sm text-slate-400">
+                Reports will become available once assessment records are entered.
+              </p>
+            </div>
+          )}
+
+          {/* SETTINGS */}
+          {activeTab === "Settings" && (
+            <div className="rounded-xl border bg-white p-6">
+              <Settings size={35} className="mb-3 text-emerald-700" />
+              <h2 className="text-xl font-bold">School Settings</h2>
+              <p className="mt-2 text-sm text-slate-500">
+                Configure academic years, administrator accounts and school details.
+              </p>
+            </div>
+          )}
+
+          {/* FOOTER */}
+          <footer className="mt-10 border-t py-6 text-center text-xs text-slate-400">
+            © {new Date().getFullYear()} Kiseuni Comprehensive School.
+            All Rights Reserved.
+          </footer>
+
+        </div>
       </main>
-      {showSb && <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 no-print"><div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-2"><div className="flex justify-between font-bold"><span className="flex items-center gap-1"><ShieldCheck className="w-4 h-4 text-blue-700" />Supabase</span><button onClick={() => setShowSb(false)}><X /></button></div><input value={sbUrl} onChange={(e) => setSbUrl(e.target.value)} placeholder="Supabase URL" className="w-full p-2 border rounded text-sm" /><input value={sbKey} onChange={(e) => setSbKey(e.target.value)} placeholder="Anon Key" className="w-full p-2 border rounded text-sm" /><button onClick={() => { localStorage.setItem('kcs_sb_url', sbUrl); localStorage.setItem('kcs_sb_key', sbKey); setShowSb(false); notify('Saved'); }} className="w-full py-2 bg-blue-700 text-white rounded text-sm font-semibold">Save</button></div></div>}
+
+      {/* REGISTER STUDENT MODAL */}
+      {showAddStudent && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+
+            <div className="mb-5 flex items-center justify-between">
+              <h2 className="text-xl font-bold">Register Student</h2>
+
+              <button onClick={() => setShowAddStudent(false)}>
+                <X />
+              </button>
+            </div>
+
+            <label className="mb-2 block text-sm font-semibold">
+              Student Name
+            </label>
+
+            <input
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              className="mb-4 w-full rounded-lg border p-3 outline-none"
+              placeholder="Enter full name"
+            />
+
+            <label className="mb-2 block text-sm font-semibold">
+              Admission Number
+            </label>
+
+            <input
+              value={newAdmission}
+              onChange={(e) => setNewAdmission(e.target.value)}
+              className="mb-4 w-full rounded-lg border p-3 outline-none"
+              placeholder="e.g. KCS004"
+            />
+
+            <p className="mb-4 text-xs text-slate-500">
+              {section} · {grade}
+            </p>
+
+            <button
+              onClick={addStudent}
+              className="w-full rounded-lg bg-[#153d32] p-3 font-semibold text-white"
+            >
+              Save Student
+            </button>
+
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
