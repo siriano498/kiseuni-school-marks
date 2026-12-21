@@ -585,3 +585,16 @@ export function App() {
 }
 
 export default App;
+const COLORS = {
+  primary: '#0B1F3A',
+  secondary: '#123B65',
+  blue: '#1565C0',
+  button: '#1976D2',
+  lightBlue: '#E3F2FD',
+  background: '#F4F8FC',
+  white: '#FFFFFF',
+  text: '#17212F',
+  muted: '#737B82',
+  border: '#DCE5EF',
+};
+
