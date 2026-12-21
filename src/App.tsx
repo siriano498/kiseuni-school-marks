@@ -24,8 +24,6 @@ const DEMO_USERS: PortalUser[] = [
     role: 'teacher',
   },
 ];
-DEMO_USERS, types, and helpers here if they aren't in another file.
-
 export default function App() {
   const [user, setUser] = useState<any>(null);
   const [email, setEmail] = useState('');
