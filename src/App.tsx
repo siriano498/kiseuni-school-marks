@@ -390,7 +390,4 @@ const getCbcGrade = (score: number) => {
   );
   
     <div className="kcs-report-sheet">
-      {/* Your existing Marks / Reports / Exit UI goes here */}
-    </div>
-  );
 }
