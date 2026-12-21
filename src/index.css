@@ -196,3 +196,198 @@ svg.lucide {
   box-shadow: 0 20px 45px rgba(4, 15, 42, 0.35);
 }
 
+.kcs-app {
+  width: min(1100px, calc(100% - 32px));
+  margin: 16px auto;
+  min-height: 100vh;
+}
+
+.kcs-topbar {
+  background: #071b46;
+  color: #fff;
+  border-radius: 20px;
+  border: 2px solid rgba(255,255,255,.18);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kcs-brand { display: flex; align-items: center; gap: 10px; }
+.kcs-brand div { display: flex; flex-direction: column; }
+.kcs-brand strong { font-size: 17px; }
+.kcs-brand span { color: #bfdbfe; font-size: 13px; margin-top: 2px; }
+.kcs-nav { display: flex; flex-wrap: wrap; gap: 7px; }
+.kcs-nav button, .kcs-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  color: #fff;
+  background: #1d4ed8;
+}
+.kcs-nav button.active, .kcs-action.success { background: #f59e0b; color: #071b46; }
+.kcs-nav button.exit { background: #e11d48; }
+.kcs-nav svg, .kcs-action svg { width: 16px; height: 16px; }
+
+.kcs-page { margin-top: 14px; }
+.kcs-section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  color: #fff;
+  margin: 4px 2px 14px;
+}
+.kcs-section-heading p { margin: 0 0 2px; color: #bfdbfe; font-weight: 800; }
+.kcs-section-heading h1 { margin: 0; font-size: 30px; }
+.kcs-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.kcs-stats article {
+  background: #fff;
+  border: 2px solid #bfdbfe;
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+}
+.kcs-stats article span { color: #64748b; font-weight: 800; }
+.kcs-stats article strong { color: #071b46; font-size: 32px; }
+.kcs-panel { background: #fff; border: 3px solid #1d4ed8; border-radius: 20px; overflow: hidden; }
+.kcs-panel-title { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid #dbeafe; }
+.kcs-panel-title h2 { margin: 0; color: #071b46; }
+.kcs-panel-title span { color: #1d4ed8; font-weight: 800; }
+.kcs-table-wrap { overflow-x: auto; }
+.kcs-table { width: 100%; border-collapse: collapse; }
+.kcs-table th, .kcs-table td { text-align: left; padding: 13px 18px; border-bottom: 1px solid #e2e8f0; }
+.kcs-table th { color: #475569; background: #f8fbff; }
+.kcs-grade { display: inline-block; background: #dbeafe; color: #1e40af; border-radius: 999px; padding: 5px 9px; font-weight: 900; }
+
+.kcs-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 10px;
+  background: rgba(255,255,255,.12);
+  border-radius: 16px;
+}
+.kcs-toolbar select {
+  flex: 1 1 150px;
+  min-width: 140px;
+  padding: 10px 12px;
+  border: 2px solid #93c5fd;
+  border-radius: 11px;
+  background: #fff;
+  color: #071b46;
+  font-weight: 800;
+}
+.kcs-action.secondary { background: #dbeafe; color: #071b46; border: 2px solid #1d4ed8; }
+.kcs-action.success { background: #16a34a; color: #fff; }
+.kcs-action:disabled { opacity: .65; cursor: wait; }
+
+.kcs-error, .kcs-notice {
+  margin: 10px 0;
+  padding: 11px 13px;
+  border-radius: 11px;
+  font-weight: 800;
+}
+.kcs-error { background: #ffe4e6; color: #9f1239; }
+.kcs-notice { background: #dcfce7; color: #166534; }
+.kcs-report-header { display: flex; align-items: center; justify-content: center; gap: 12px; text-align: left; }
+.kcs-report-header h2 { margin: 0; color: #071b46; }
+.kcs-report-header p { margin: 3px 0 0; color: #64748b; }
+.kcs-report-seal {
+  width: 54px; height: 54px; border-radius: 50%;
+  display: grid; place-items: center;
+  color: #071b46; background: #fff;
+  border: 4px solid #f59e0b;
+}
+.kcs-report-meta {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 18px 0;
+  padding: 12px;
+  background: #f8fbff;
+  border: 1.5px solid #bfdbfe;
+  border-radius: 14px;
+}
+.kcs-report-meta span, .kcs-summary span { display: flex; flex-direction: column; }
+.kcs-report-meta small, .kcs-summary small { color: #64748b; }
+.kcs-marks-list { display: grid; gap: 8px; }
+.kcs-mark-row {
+  min-height: 58px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  background: #f8fbff;
+  border: 1.5px solid #bfdbfe;
+  border-radius: 12px;
+}
+.kcs-mark-row > span:first-child { display: flex; flex-direction: column; color: #071b46; }
+.kcs-mark-row small { color: #64748b; margin-top: 2px; }
+.kcs-mark-row input {
+  width: 84px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 2px solid #1d4ed8;
+  border-radius: 9px;
+  font-size: 16px;
+  font-weight: 900;
+  text-align: right;
+  color: #071b46;
+}
+.kcs-score { font-size: 18px; font-weight: 900; color: #1d4ed8; }
+.kcs-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 2px solid #dbeafe;
+  text-align: center;
+  color: #071b46;
+}
+.kcs-summary strong { font-size: 21px; }
+.kcs-signatures {
+  display: flex;
+  justify-content: space-between;
+  margin: 40px 20px 0;
+  color: #475569;
+  font-weight: 800;
+}
+.kcs-signatures span { width: 180px; border-top: 1px solid #94a3b8; padding-top: 6px; text-align: center; }
+
+@media (max-width: 760px) {
+  .kcs-app { width: calc(100% - 20px); margin: 10px auto; }
+  .kcs-topbar { align-items: flex-start; flex-direction: column; }
+  .kcs-nav { width: 100%; }
+  .kcs-nav button { flex: 1; }
+  .kcs-stats { grid-template-columns: repeat(2, 1fr); }
+  .kcs-report-meta { grid-template-columns: repeat(2, 1fr); }
+  .kcs-section-heading { align-items: flex-start; gap: 10px; }
+}
+
+@media print {
+  html, body { background: #fff !important; font-size: 14px; }
+  .kcs-app { width: 100%; margin: 0; }
+  .kcs-report-sheet { border: 2px solid #071b46; box-shadow: none; border-radius: 0; margin: 0; }
+  .kcs-page { margin: 0; }
+  .kcs-mark-row { break-inside: avoid; }
+  .kcs-mark-row input { border: 0; }
+}
+
