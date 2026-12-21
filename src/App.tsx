@@ -126,8 +126,7 @@ export default function App() {
       </div>
     );
   }
-
-  return (  const getCbcGrade = (score: number) => {
+const getCbcGrade = (score: number) => {
     if (score >= 80) return 'EE';
     if (score >= 50) return 'ME';
     if (score >= 25) return 'AE';
