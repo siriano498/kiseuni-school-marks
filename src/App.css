@@ -1,0 +1,36 @@
+
+:root {
+  --primary: #0B1F3A;
+  --secondary: #123B65;
+  --blue: #1565C0;
+  --button: #1976D2;
+  --light-blue: #E3F2FD;
+  --background: #F4F8FC;
+  --white: #FFFFFF;
+  --text: #17212F;
+  --muted: #737B82;
+  --border: #DCE5EF;
+}
+
+body {
+  background: var(--background);
+  color: var(--text);
+}
+
+.header {
+  background: linear-gradient(135deg, #0B1F3A, #1565C0);
+  color: white;
+}
+
+button {
+  background: var(--button);
+  color: white;
+  border: none;
+  border-radius: 12px;
+}
+
+.card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
