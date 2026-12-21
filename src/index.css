@@ -2,8 +2,182 @@
 @tailwind components;
 @tailwind utilities;
 
-@media print {
-  .no-print {
-    display: none !important;
-  }
+:root {
+  --kcs-navy: #071b46;
+  --kcs-royal: #1443a3;
+  --kcs-sky: #2563eb;
+  --kcs-ice: #e8f0fe;
+  --kcs-gold: #f59e0b;
 }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-size: 18px;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 12% 10%, rgba(59, 130, 246, 0.32), transparent 36%),
+    radial-gradient(circle at 90% 16%, rgba(245, 158, 11, 0.22), transparent 30%),
+    linear-gradient(160deg, #071b46 0%, #0f337a 55%, #1d4ed8 100%);
+  color: #0f172a;
+}
+
+.kcs-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.kcs-card {
+  width: 100%;
+  max-width: 480px;
+  background: #ffffff;
+  border-radius: 32px;
+  overflow: hidden;
+  box-shadow: 0 28px 70px rgba(4, 15, 42, 0.45);
+  border: 3px solid rgba(255, 255, 255, 0.85);
+}
+
+.kcs-hero {
+  position: relative;
+  background: linear-gradient(135deg, #06183d 0%, #123c91 58%, #1d63e6 100%);
+  color: #ffffff;
+  padding: 36px 24px 34px;
+  text-align: center;
+  clip-path: polygon(0 0, 100% 0, 100% 86%, 78% 100%, 0 92%);
+}
+
+.kcs-orb-a {
+  position: absolute;
+  width: 190px;
+  height: 190px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.12);
+  top: -65px;
+  right: -55px;
+}
+
+.kcs-orb-b {
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  border-radius: 28px;
+  transform: rotate(22deg);
+  background: rgba(245, 158, 11, 0.2);
+  bottom: -45px;
+  left: -35px;
+}
+
+.kcs-crest {
+  position: relative;
+  z-index: 2;
+  width: 104px;
+  height: 104px;
+  margin: 0 auto 16px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 5px solid var(--kcs-gold);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #071b46;
+  font-weight: 900;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+}
+
+.kcs-title {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.kcs-subtitle {
+  position: relative;
+  z-index: 2;
+  margin: 10px 0 0;
+  font-size: 16px;
+  color: #dbeafe;
+  font-weight: 600;
+}
+
+.kcs-body {
+  padding: 28px 24px 30px;
+}
+
+.kcs-heading {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 900;
+  color: #071b46;
+}
+
+.kcs-label {
+  display: block;
+  margin: 18px 0 8px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f295c;
+}
+
+.kcs-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 15px 16px;
+  font-size: 18px;
+  border-radius: 18px;
+  border: 2px solid #93c5fd;
+  background: #f8fbff;
+  color: #071b46;
+  outline: none;
+}
+
+.kcs-input:focus {
+  border-color: #1443a3;
+  box-shadow: 0 0 0 4px rgba(29, 99, 230, 0.18);
+}
+
+.kcs-btn {
+  margin-top: 22px;
+  width: 100%;
+  padding: 16px 20px;
+  font-size: 20px;
+  font-weight: 900;
+  color: #ffffff;
+  background: linear-gradient(90deg, #0b2c6d 0%, #1d63e6 100%);
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 12px 24px rgba(15, 51, 122, 0.35);
+}
+
+.kcs-demo-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.kcs-demo-btn {
+  padding: 13px 12px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #071b46;
+  background: #dbeafe;
+  border: 2px solid #1d63e6;
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+@media print {
+  body { background: #ffffff !important; }
+  .no-print { display: none !important; }
+}
+
