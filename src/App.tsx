@@ -1,3 +1,21 @@
+import { useState } from 'react';
+import { School } from 'lucide-react';
+
+// Keep your DEMO_USERS, types, and helpers here if they aren't in another file.
+
+export default function App() {
+  const [user, setUser] = useState<any>(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [tab, setTab] = useState<'admin' | 'marks' | 'reports'>('marks');
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    // Keep your existing Supabase / demo login logic here
+  };
+
   if (!user) {
     return (
       <div className="kcs-shell">
@@ -87,3 +105,10 @@
       </div>
     );
   }
+
+  return (
+    <div className="kcs-report-sheet">
+      {/* Your existing Marks / Reports / Exit UI goes here */}
+    </div>
+  );
+}
