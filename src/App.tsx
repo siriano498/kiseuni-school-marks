@@ -1,7 +1,30 @@
 import { useState } from 'react';
 import { School } from 'lucide-react';
 
-// Keep your DEMO_USERS, types, and helpers here if they aren't in another file.
+// Keep yourtype Role = 'admin' | 'teacher';
+
+interface PortalUser {
+  id: string;
+  full_name: string;
+  email: string;
+  role: Role;
+}
+
+const DEMO_USERS: PortalUser[] = [
+  {
+    id: 'demo-admin',
+    full_name: 'Dr. Grace Mwangi',
+    email: 'admin@kiseuni.ac.ke',
+    role: 'admin',
+  },
+  {
+    id: 'demo-teacher',
+    full_name: 'Mr. Brian Otieno',
+    email: 'b.otieno@kiseuni.ac.ke',
+    role: 'teacher',
+  },
+];
+DEMO_USERS, types, and helpers here if they aren't in another file.
 
 export default function App() {
   const [user, setUser] = useState<any>(null);
