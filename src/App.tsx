@@ -94,6 +94,15 @@ const getInitialMarks = () => {
   }
 };
 
+const getInitialApprovals = (): Record<string, string> => {
+  try {
+    const saved = localStorage.getItem('kiseuni-mark-approvals');
+    return saved ? (JSON.parse(saved) as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+};
+
 export default function App() {
   const [user, setUser] = useState<PortalUser | null>(null);
   const [email, setEmail] = useState('');
@@ -103,6 +112,7 @@ export default function App() {
   const [term, setTerm] = useState('Term 1');
   const [gradeFilter, setGradeFilter] = useState('Grade 5A');
   const [marks, setMarks] = useState<Mark[]>(getInitialMarks);
+  const [approvals, setApprovals] = useState<Record<string, string>>(getInitialApprovals);
   const [selectedStudentId, setSelectedStudentId] = useState(DEMO_STUDENTS[0].id);
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
@@ -144,15 +154,63 @@ export default function App() {
   const resetDemo = () => {
     setMarks(DEMO_MARKS);
     localStorage.removeItem('kiseuni-marks');
+    localStorage.removeItem('kiseuni-mark-approvals');
+    setApprovals({});
     setNotice('Demo marks restored.');
   };
 
+  const getStudentAverage = (studentId: string) => {
+    const studentMarks = marks.filter((mark) => mark.studentId === studentId);
+    return studentMarks.length
+      ? studentMarks.reduce((sum, mark) => sum + mark.score, 0) / studentMarks.length
+      : 0;
+  };
+
   const filteredStudents = DEMO_STUDENTS.filter((student) => student.grade === gradeFilter);
+  const classStudents = filteredStudents
+    .map((student) => ({ ...student, average: getStudentAverage(student.id) }))
+    .sort((a, b) => b.average - a.average || a.adm.localeCompare(b.adm));
   const selectedStudent =
     DEMO_STUDENTS.find((student) => student.id === selectedStudentId) ?? filteredStudents[0];
   const studentMarks = marks.filter((mark) => mark.studentId === selectedStudent?.id);
   const totalScore = studentMarks.reduce((sum, mark) => sum + mark.score, 0);
   const avgScore = studentMarks.length ? (totalScore / studentMarks.length).toFixed(1) : '0.0';
+  const approvalKey = `${gradeFilter}:${term}`;
+  const classMarksSignature = JSON.stringify(
+    marks
+      .filter((mark) => filteredStudents.some((student) => student.id === mark.studentId))
+      .map(({ studentId, subject, score }) => ({ studentId, subject, score }))
+      .sort((a, b) => a.studentId.localeCompare(b.studentId) || a.subject.localeCompare(b.subject))
+  );
+  const isClassApproved = approvals[approvalKey] === classMarksSignature;
+  const areMarksSaved = (() => {
+    try {
+      return localStorage.getItem('kiseuni-marks') === JSON.stringify(marks);
+    } catch {
+      return false;
+    }
+  })();
+
+  const toggleClassApproval = () => {
+    setError('');
+    const nextApprovals = { ...approvals };
+    if (isClassApproved) {
+      delete nextApprovals[approvalKey];
+    } else {
+      if (!areMarksSaved) {
+        setError('Save the marks before approving this class.');
+        return;
+      }
+      nextApprovals[approvalKey] = classMarksSignature;
+    }
+    try {
+      localStorage.setItem('kiseuni-mark-approvals', JSON.stringify(nextApprovals));
+      setApprovals(nextApprovals);
+      setNotice(isClassApproved ? `${gradeFilter} approval revoked.` : `${gradeFilter} marks approved for ${term}.`);
+    } catch {
+      setError('The browser could not save the approval status.');
+    }
+  };
 
   const exportCsv = () => {
     const rows = [
@@ -169,13 +227,6 @@ export default function App() {
     link.download = `${selectedStudent?.adm ?? 'report'}-${term.replace(' ', '-').toLowerCase()}.csv`;
     link.click();
     URL.revokeObjectURL(url);
-  };
-
-  const getStudentAverage = (studentId: string) => {
-    const studentMarks = marks.filter((mark) => mark.studentId === studentId);
-    return studentMarks.length
-      ? studentMarks.reduce((sum, mark) => sum + mark.score, 0) / studentMarks.length
-      : 0;
   };
 
   if (!user) {
@@ -230,36 +281,86 @@ export default function App() {
       </header>
 
       {tab === 'admin' && user.role === 'admin' && (
-        <section className="kcs-page no-print">
-          <div className="kcs-section-heading">
-            <div><p>Administration</p><h1>School Overview</h1></div>
+        <section className="kcs-page">
+          <div className="kcs-section-heading no-print">
+            <div><p>Administration</p><h1>Mark Approval</h1></div>
             <button className="kcs-action secondary" onClick={resetDemo}>Reset demo marks</button>
           </div>
-          <div className="kcs-stats">
+          <div className="kcs-stats no-print">
             <article><span>Students</span><strong>{DEMO_STUDENTS.length}</strong></article>
             <article><span>Classes</span><strong>2</strong></article>
             <article><span>Teachers</span><strong>1</strong></article>
             <article><span>Subjects</span><strong>5</strong></article>
           </div>
-          <div className="kcs-panel">
-            <div className="kcs-panel-title"><h2>Student Register</h2><span>{term}</span></div>
+          <div className="kcs-admin-toolbar no-print">
+            <label>
+              Class
+              <select aria-label="Approval class" value={gradeFilter} onChange={(event) => {
+                const nextGrade = event.target.value;
+                setGradeFilter(nextGrade);
+                const first = DEMO_STUDENTS.find((student) => student.grade === nextGrade);
+                if (first) setSelectedStudentId(first.id);
+              }}>
+                <option>Grade 5A</option><option>Grade 5B</option>
+              </select>
+            </label>
+            <label>
+              Term
+              <select aria-label="Approval term" value={term} onChange={(event) => setTerm(event.target.value)}>
+                <option>Term 1</option><option>Term 2</option><option>Term 3</option>
+              </select>
+            </label>
+            <div className={`kcs-approval-status ${isClassApproved ? 'approved' : 'pending'}`} role="status">
+              {isClassApproved ? 'Approved' : 'Pending approval'}
+            </div>
+            <button className="kcs-action" onClick={toggleClassApproval} disabled={!isClassApproved && !areMarksSaved}>
+              {isClassApproved ? 'Revoke approval' : 'Approve marks'}
+            </button>
+            <button className="kcs-action secondary" onClick={() => window.print()}><Printer />Print merit list</button>
+          </div>
+          {!areMarksSaved && !isClassApproved && (
+            <p className="kcs-admin-hint no-print">Save marks before approving this class and term.</p>
+          )}
+          {error && <div className="kcs-error no-print">{error}</div>}
+          {notice && <div className="kcs-notice no-print" role="status">{notice}</div>}
+
+          <div className="kcs-panel kcs-merit-print">
+            <div className="kcs-merit-heading">
+              <div className="kcs-report-seal"><School size={28} /></div>
+              <div>
+                <h2>KISEUNI COMPREHENSIVE SCHOOL</h2>
+                <p>{gradeFilter} Class Merit List · {term}</p>
+              </div>
+            </div>
             <div className="kcs-table-wrap">
               <table className="kcs-table">
-                <thead><tr><th>Student</th><th>Admission</th><th>Class</th><th>Average</th><th>Performance</th></tr></thead>
+                <thead>
+                  <tr><th>Rank</th><th>Student</th><th>Admission No.</th><th>Total</th><th>Average</th><th>CBC Level</th></tr>
+                </thead>
                 <tbody>
-                  {DEMO_STUDENTS.map((student) => {
-                    const average = getStudentAverage(student.id);
+                  {classStudents.map((student, index) => {
+                    const studentTotal = marks
+                      .filter((mark) => mark.studentId === student.id)
+                      .reduce((sum, mark) => sum + mark.score, 0);
                     return (
                       <tr key={student.id}>
-                        <td>{student.name}</td><td>{student.adm}</td><td>{student.grade}</td>
-                        <td><strong>{average.toFixed(1)}</strong></td>
-                        <td><span className="kcs-grade">{getCbcGrade(Math.round(average))}</span></td>
+                        <td><strong>{index + 1}</strong></td>
+                        <td>{student.name}</td>
+                        <td>{student.adm}</td>
+                        <td>{studentTotal}</td>
+                        <td><strong>{student.average.toFixed(1)}%</strong></td>
+                        <td><span className="kcs-grade">{getCbcGrade(Math.round(student.average))}</span></td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
             </div>
+            <div className="kcs-merit-footer">
+              <span>{classStudents.length} students</span>
+              <span>{isClassApproved ? 'Approved by School Admin' : 'Not approved'}</span>
+            </div>
+            <div className="kcs-signatures"><span>Class Teacher</span><span>School Admin</span></div>
           </div>
         </section>
       )}
