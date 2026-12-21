@@ -388,6 +388,4 @@ const getCbcGrade = (score: number) => {
       </div>
     </div>
   );
-  
-    <div className="kcs-report-sheet">
 }
